@@ -4,7 +4,8 @@ const API_URL = "http://localhost:5000/itens";
 // Ao Carregar a página, busca os itens e configura o formulário
 document.addEventListener("DOMContentLoaded", () => {
     carregarItens();
-    document.getElementById("form-cadastro").addEventListener("submit", cadastrarItem); });
+    document.getElementById("form-cadastro").addEventListener("submit", cadastrarItem); 
+});
 
 //=================================================================
 // [R] RAD - Requisições GET para listar todos os itens
@@ -12,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
 async function carregarItens() {
     try {
         const response = await fetch(API_URL); //  GET é o método padrão do fetch
-        const itens = await response.json();
+        const itens = await resposta.json();
 
         const tabela = document.getElementById("tabela-itens");
         tabela.innerHTML = ""; // Limpa a tabela antes de redesenhar
@@ -20,22 +21,90 @@ async function carregarItens() {
         itens.forEach(item => {
             const tr = document.createElement("tr");
 
-            const botaoAcao = item.status === "Disponivel" ? "Remover" 
+            const botaoAcao = item.status === "Disponivel"
                ? `<button onclick=" devolveritem(${item.id})">Devolver</button>`
                : `<span>Retirado por: <b>${item.pessoa_retirada}</b></span>`;
-               
+
             tr.innerHTML = `
                 <td>${item.id}</td>
                 <td>${item.titulo}</td>
-                <td>${item.descricao}</td>
+                <td>${item.descricao || "-"}</td>
                 <td>${item.local_encontrado}</td>
-                <td>${item.data_encontrado}</td>
+                <td>${item.data_encontro}</td>
                 <td>${item.status}</td>
-                <td>${botaoAcao}</td>
-            `;
+                <td>
+                   ${botaoAcao}
+                   <button onclick="deletarItem(${item.id})" style="background: #b91c1c;">Excluir</button>
+                   </td>
+                    `;
             tabela.appendChild(tr);
         });
-    } catch (error) {
-        console.error("Erro ao carregar itens:", error);
+    } catch (erro) {
+        console.error("Erro ao carregar com a API Python:", erro);
+    }
+}
+
+//==================================================================
+// [C] CREATE - Requisições POST enviando JSON para cadastrar
+//==================================================================
+async function cadastrarItem(evento) {
+    evento.preventDefault(); // Impede o recarregamento da página
+
+    const novoItem = {
+        titulo: document.getElementById("titulo").value,
+        descricao: document.getElementById("descricao").value,
+        local_encontrado: document.getElementById("local_encontrado").value,
+        data_encontro: document.getElementById("data_encontro").value
+    };
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(novoItem) // Converte objetos JS para texto JSON
+        });
+
+        if (response.ok) {
+        document.getElementById("form-cadastro").reset();
+        carregarItens(); // Atualiza a lista na tabela
+        } else {
+        const erro = await resposta.json();
+        alert("Erro ao cadastrar: " + erro.erro);
+    }
+}
+
+//=========================================================
+// [U] UPDATE - Requisição PUT para registrar devolução
+//=========================================================
+async function devolverItem(id) {
+    const nomePessoa = prompt("Digite o nome de quem está retirando o item:");
+    if (!nomePessoa) return;
+
+    const resposta = await fetch(`${API_URL}/${id}/devolver`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ retirada_por: nomePessoa })
+    });
+
+    if (resposta.ok) {
+        carregarItens(); 
+    } else {
+        alert("Erro ao registrar devolução.");
+    }
+}
+
+//=================================================================
+// [D] DELETE - Requisição DELETE para apagar um registro
+//=================================================================
+async function deletarItem(id) {
+    if (!confirm("Tem certeza que deseja excluir este registro")) return;
+
+    const resposta = await fetch(`${API_URL}/${id}`, {
+        method: "DELETE"
+    });
+
+    if (resposta.ok) {
+        carregarItens(); 
+    } else {
+        alert("Erro ao excluir item.");
     }
 }
